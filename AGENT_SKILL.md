@@ -6,9 +6,11 @@ This document defines the architectural rules, non-negotiable hardware/software 
 
 ## 1. Core Architectural Invariants (DO NOT VIOLATE)
 
-### Invariant 1: Galvanic Isolation Between RP2040 and `THVD4431` Transceivers
-* **Rule**: The galvanic isolation barrier (digital isolators + isolated DC-DC converters) **MUST** sit between the **RP2040 (`GND_HOST` domain)** and the **`THVD4431` transceivers (`GND_ISO_A` / `GND_ISO_B` domains)**.
+### Invariant 1: Galvanic Isolation Between RP2040 and Multiprotocol PHYs
+* **Rule**: The galvanic isolation barrier (digital isolators + isolated DC-DC converters) **MUST** sit between the **RP2040 (`GND_HOST` domain)** and the selected **3.3V-compatible multiprotocol transceivers (`GND_ISO_A` / `GND_ISO_B` domains)**.
 * **Reason**: Placing RP2040 on the primary host side allows both **Host SPI** (`GPIO 2..5`) and **Host USB 1.1 FS** (`USB_DP`/`USB_DM`) to connect directly to the host processor/IPC without requiring external USB isolators, while also enabling full port-to-port isolation between Channel A and Channel B.
+
+* **PHY selection invariant**: each port must use one integrated device that supports all three physical-layer modes—RS-232, RS-485, and RS-422—and is electrically compatible with the 3.3V design. Do not replace it with a single-protocol transceiver or a multi-chip collection of single-protocol PHYs. See `docs/06_MULTIPROTOCOL_PHY_SELECTION.md`.
 
 ### Invariant 2: Native PL022 `SPI0` Slave + `CS_N` Rising-Edge Hardware Reset
 * **Rule**: Use RP2040's built-in ARM PL022 **`SPI0`** peripheral (`GPIO 2 = SCK`, `GPIO 3 = RX/MOSI`, `GPIO 4 = TX/MISO`, `GPIO 5 = CSn`) in Slave mode (`SPI_SSPCR1_MS_BITS`).
@@ -34,7 +36,7 @@ This document defines the architectural rules, non-negotiable hardware/software 
 
 ### Invariant 6: Dual-Core Lock-Free Ring Buffer Ownership & PL011 Hardware Rules
 * **Rule**:
-  * **Core 0** owns `SPI0` Slave, `GPIO 5` CS-rising reset ISR, `TinyUSB` task loop, register file (`0x00`–`0x1F`), and THVD4431 control pins.
+  * **Core 0** owns `SPI0` Slave, `GPIO 5` CS-rising reset ISR, `TinyUSB` task loop, register file (`0x00`–`0x1F`), and multiprotocol PHY control pins.
   * **Core 1** owns hard-real-time PL011 `UART0` & `UART1` FIFO servicing, 512B SPSC lock-free ring buffers, RS-485 `DIR` (Auto-DE) turn-around (`UARTFR_BUSY == 0` + `DE_HOLD_US`), and `MOD_IRQ_N` (`GPIO 6`).
   * **Mark/Space Parity**: Configure PL011 `UARTLCR_H` `SPS` (bit 7) directly. Clamp unsupported `1.5` stop bits to `2` stop bits and set `STOP15_WARN` (`0x16[0]`).
 

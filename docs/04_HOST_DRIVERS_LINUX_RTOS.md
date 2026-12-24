@@ -4,7 +4,7 @@
 Fork `drivers/tty/serial/sc16is7xx.c` and package via DKMS (`iso_duart_spi.ko`):
 1. **SPI Mode 3 & Device Tree**: Add `"custom,iso-duart-rp2040"` to `sc16is7xx_dt_ids[]`, set `spi->mode |= SPI_MODE_3;`, and configure `spi-cpol; spi-cpha;` in Device Tree.
 2. **1-Byte Read Turnaround & >= 2 us Inter-Frame Delay**: Update `sc16is7xx_regmap_read()` to send `[CmdByte, 0x00]` before clocking in RX data, and set `.delay.value = 2; .delay.unit = SPI_DELAY_UNIT_USECS;` on `spi_transfer`.
-3. **Extended Registers (`0x10`–`0x1F`) & `sysfs`**: Expose `/sys/class/tty/ttySCx/phy_mode` (`highz`, `rs232`, `rs485`, `rs422`, `loopback`), `term_resistor`, and `slew_limit`, plus hook `TIOCSRS485` to `PHY_CTRL` (`0x14`).
+3. **Extended Registers (`0x10`–`0x1F`) & `sysfs`**: Expose `/sys/class/tty/ttySCx/phy_mode` (`highz`, `rs232`, `rs485`, `rs422`, `loopback`), `term_resistor`, and `slew_limit`, plus hook `TIOCSRS485` to `PHY_CTRL` (`0x14`). The driver must apply the selected PHY's supported mode/control truth table; do not assume every candidate implements internal termination or an identical DE interface.
 
 ## 2. Host Option B1: Zero-Driver USB Composite (`2x CDC-ACM + HID` or `2x CDC-ACM + WinUSB`)
 * **Data Plane**: Standard OS serial ports (`/dev/ttyACM0`, `/dev/ttyACM1` on Linux; `COMx`, `COMy` on Windows) require **zero driver installation**.

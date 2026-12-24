@@ -17,7 +17,7 @@
 
 ## 2. Host Transport B: USB 1.1 FS Protocol (Two Architectural Options)
 
-Standard USB CDC-ACM only defines basic `SET_LINE_CODING` (baud, stop bits, parity, data bits) and `SET_CONTROL_LINE_STATE` (DTR, RTS) and cannot natively set `THVD4431` PHY modes (`RS-232`/`485`/`422`) or `120R` termination. **ISO-DUART-RP2040** supports two selectable USB architectures via `USB_PERSONALITY` (`0x18`):
+Standard USB CDC-ACM only defines basic `SET_LINE_CODING` (baud, stop bits, parity, data bits) and `SET_CONTROL_LINE_STATE` (DTR, RTS) and cannot natively set multiprotocol PHY modes (`RS-232`/`485`/`422`) or device-specific termination. **ISO-DUART-RP2040** supports two selectable USB architectures via `USB_PERSONALITY` (`0x18`):
 
 ### Option 1: Zero-Driver Composite USB (`2x CDC-ACM + HID` OR `2x CDC-ACM + WinUSB`)
 Keeps standard OS-built-in **USB CDC-ACM** interfaces for serial data (`Interface 0/1` = Port A `/dev/ttyACM0` or `COMx`; `Interface 2/3` = Port B `/dev/ttyACM1` or `COMy`), plus **one** sideband control interface (`Interface 4`) so **no custom kernel driver is required**:
@@ -49,7 +49,7 @@ Replaces CDC-ACM completely with a dedicated Vendor-Specific USB device paired w
 | **`0x11`** | `RXLVL_16H` | R | `0x00` | High byte of latched 16-bit RX FIFO count (`0x00`..`0x02`). |
 | **`0x12`** | `TXLVL_16L` | R | `0x00` | Low byte of 16-bit TX FIFO free space (`0`..`512`). Reading `0x12` latches `TXLVL_16H`. |
 | **`0x13`** | `TXLVL_16H` | R | `0x02` | High byte of latched 16-bit TX FIFO free space (`512` = `0x0200`). |
-| **`0x14`** | `PHY_CTRL` | R / W | `0x01` | **`[2:0]` Mode**: `0`=High-Z, `1`=RS-232, `2`=RS-485 Auto-DE, `3`=RS-422, `4`=Loopback<br>**`[3]` `TERM_EN`**: `1`=120R On<br>**`[4]` `SLR_EN`**: `1`=Slew-rate limit<br>**`[5]` `DE_POL`**: `0`=Active-High DE |
+| **`0x14`** | `PHY_CTRL` | R / W | `0x01` | **`[2:0]` Mode**: `0`=High-Z, `1`=RS-232, `2`=RS-485 Auto-DE, `3`=RS-422, `4`=Loopback. **`[3]` `TERM_EN`** requests the device-supported termination state; availability and electrical value are PHY-dependent. **`[4]` `SLR_EN`** requests slew-rate limiting where supported. **`[5]` `DE_POL`** selects DE polarity where applicable. Firmware must reject or report unsupported controls for the selected PHY. |
 | **`0x15`** | `EXT_CFG` | R / W | `0x00` | **`[0]` `UNCLAMP_FIFO`**: `0`=Clamp legacy `TXLVL`/`RXLVL` to 64; `1`=Clamp to 255.<br>**`[1]` `AUTO_HOST_ARB`**: `1`=Automatically arbitrate UART ownership between SPI and USB (default `1`). |
 | **`0x16`** | `EXT_STATUS` | R | `0x00` | **`[0]` `STOP15_WARN`**: `1` if unsupported 1.5 stop bits requested.<br>**`[1]` `USB_ACTIVE`**: `1` if USB host is enumerated and active.<br>**`[7:4]` `HW_REV`**: Hardware revision nibble (`0x3`). |
 | **`0x17`** | `DE_HOLD_US` | R / W | `0x02` | Post-TX RS-485 `DIR` hold time in microseconds (`0`..`255 us`). |

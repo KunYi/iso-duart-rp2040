@@ -21,7 +21,7 @@ Industrial embedded systems (both **Embedded Linux SoCs/x86 IPCs** and **MCU + R
 | **Host Bus Flexibility** | SPI / I2C only | **Both SPI (<=20 MHz) AND Direct USB 1.1 FS** | Works on MCUs (SPI) and IPCs/Linux boxes (USB) with native galvanic isolation |
 | **Per-Channel FIFO** | 64 Bytes (overflows in `< 0.7 ms` at 921.6 kbps) | **512 Bytes TX + 512 Bytes RX** | **8x deeper buffer**; absorbs Linux/RTOS scheduling jitter |
 | **Parity Modes** | None, Odd, Even | None, Odd, Even, **Mark (Stick 1)**, **Space (Stick 0)** | Native PL011 `SPS` hardware stick parity for legacy industrial buses |
-| **PHY Switching** | External jumpers / discrete transceivers | **Software-selectable RS-232 / RS-485 / RS-422 + 120Ω Term** | Zero hardware jumpers via `TI THVD4431` |
+| **PHY Switching** | External jumpers / discrete transceivers | **Software-selectable RS-232 / RS-485 / RS-422** | One 3.3V-compatible multiprotocol transceiver per isolated port; no single-protocol PHY substitution |
 | **BOM Cost** | High (~$4–$7 USD per chip) | **Low** (~$0.80 RP2040 + Flash + Isolators + Transceivers) | Significant cost reduction at scale |
 | **Prototyping** | Requires custom PCB immediately | **Works on an off-the-shelf Raspberry Pi Pico ($4)** | Instant evaluation with zero custom hardware |
 
@@ -47,8 +47,8 @@ flowchart LR
     end
 
     subgraph FIELD["Isolated Field Bus Domains (GND_ISO_A / GND_ISO_B)"]
-        PHY_A["TI THVD4431 #A<br/>RS-232 / 485 / 422<br/>+ 120R Term"]
-        PHY_B["TI THVD4431 #B<br/>RS-232 / 485 / 422<br/>+ 120R Term"]
+        PHY_A["3.3V Multiprotocol PHY #A<br/>RS-232 / 485 / 422"]
+        PHY_B["3.3V Multiprotocol PHY #B<br/>RS-232 / 485 / 422"]
     end
 
     MCU <-->|"SPI Mode 3 (<=20MHz)<br/>+ IRQ_N + RST_N"| RP
@@ -58,6 +58,8 @@ flowchart LR
     ISO_A <--> PHY_A
     ISO_B <--> PHY_B
 ```
+
+**PHY selection constraint:** each isolated port uses one integrated, software-selectable RS-232/RS-485/RS-422 transceiver. The selected device must operate from the 3.3V isolated rail as its main supply; 3.3V logic tolerance alone does not qualify. RS-232-only, RS-485-only, RS-422-only devices and multi-chip discrete combinations are out of scope. See [Multiprotocol PHY Selection](docs/06_MULTIPROTOCOL_PHY_SELECTION.md).
 
 ### Dual USB Software Architecture (Zero-Driver Composite vs. Full Custom USB Driver)
 Standard USB CDC-ACM only carries basic line coding (baud, stop bits, parity, DTR/RTS) and cannot natively configure `THVD4431` PHY modes (`RS-232`/`485`/`422`), `120-ohm` termination, or `Mark/Space` parity. To fit both zero-driver deployments and full Linux TTY integration without endpoint bloat, the RP2040 USB stack supports **two selectable approaches** (`USB_PERSONALITY` register `0x18`):
@@ -76,7 +78,7 @@ Standard USB CDC-ACM only carries basic line coding (baud, stop bits, parity, DT
   * Flash the proposed firmware onto a standard **$4 Raspberry Pi Pico**.
   * Test both **Host SPI** (`GPIO 2..5`) and **Direct Host USB** (Pico's onboard Micro-USB/USB-C port) immediately on your bench.
 * **Option B: Production 4-Layer Isolated Castellated Stamp Module (`docs/01_HARDWARE_SPEC_AND_PINOUT.md`)**
-  * Connectorless SMD stamp module integrating `RP2040`, digital isolators, dual isolated DC-DC supplies, and dual `THVD4431` transceivers—ready to drop onto any industrial carrier board.
+  * Connectorless SMD stamp module integrating `RP2040`, digital isolators, dual isolated DC-DC supplies, and two 3.3V-compatible multiprotocol transceivers—ready to drop onto any industrial carrier board.
 
 ---
 
