@@ -38,7 +38,7 @@ flowchart LR
     subgraph HOST["Host Primary Domain (GND_HOST)"]
         MCU["MCU + RTOS<br/>(SPI Master)"]
         IPC["Linux SoC / x86 IPC<br/>(SPI or Direct USB)"]
-        RP["RP2040 Bridge MCU<br/>- Native PL022 SPI0 Slave (Mode 3)<br/>- USB Composite (CDC+WinUSB/HID) or Custom USB<br/>- Dual 512B Ring Buffers<br/>- PL011 UART0 & UART1"]
+        RP["RP2040 Bridge MCU<br/>- Native PL022 SPI0 Slave (Mode 3)<br/>- USB Composite (CDC+HID or CDC+WinUSB) or Custom USB<br/>- Dual 512B Ring Buffers<br/>- PL011 UART0 & UART1"]
     end
 
     subgraph ISO["Galvanic Isolation Barrier (2.5kV - 3kV)"]
@@ -59,15 +59,14 @@ flowchart LR
     ISO_B <--> PHY_B
 ```
 
-### Dual USB Software Architecture (Supporting Legacy & Full-Control Hosts)
-Standard USB CDC-ACM only carries basic line coding (baud, stop bits, parity, DTR/RTS) and cannot natively configure `THVD4431` PHY modes (`RS-232`/`485`/`422`), `120-ohm` termination, or `Mark/Space` parity cleanly across all OSes. Therefore, the RP2040 USB stack supports **two selectable USB personalities** (`USB_PERSONALITY` register `0x18`):
+### Dual USB Software Architecture (Zero-Driver Composite vs. Full Custom USB Driver)
+Standard USB CDC-ACM only carries basic line coding (baud, stop bits, parity, DTR/RTS) and cannot natively configure `THVD4431` PHY modes (`RS-232`/`485`/`422`), `120-ohm` termination, or `Mark/Space` parity. To fit both zero-driver deployments and full Linux TTY integration without endpoint bloat, the RP2040 USB stack supports **two selectable approaches** (`USB_PERSONALITY` register `0x18`):
 
-1. **Mode 1: Zero-Driver Composite USB (`2x CDC-ACM + Vendor WinUSB / HID Control`)** *(Default USB Mode)*
-   * **Ports `/dev/ttyACM0` & `/dev/ttyACM1` (or `COMx` on Windows)** work out-of-the-box with built-in OS drivers for standard serial data.
-   * **Sideband Control Interface (WinUSB / WebUSB + HID Fallback)** allows a lightweight cross-platform CLI/library (`iso-duart-ctl`) to read/write the full `0x00`–`0x1F` register map (switching RS-232/485/422, enabling 120R termination, or querying 512B FIFO telemetry) **without installing any kernel driver**.
-2. **Mode 2: Full Custom Vendor USB Class + Linux DKMS Driver (`iso_duart_usb.ko`)**
-   * Exposes a dedicated vendor-specific USB interface with bulk IN/OUT endpoints + EP0 control transfers mapped directly to registers `0x00`–`0x1F`.
-   * Paired with our **Linux DKMS USB TTY driver**, it registers `/dev/ttyISO0` & `/dev/ttyISO1` with native `sysfs` nodes (`phy_mode`, `term_resistor`, `slew_limit`), native `TIOCSRS485` ioctl, and full `CMSPAR` (Mark/Space parity) support—ideal for turnkey industrial Linux appliances.
+1. **Approach 1: Zero-Driver Composite USB (`2x CDC-ACM + HID` OR `2x CDC-ACM + WinUSB`)**
+   * Keeps the standard built-in OS **USB CDC-ACM** interfaces (`/dev/ttyACM0` & `/dev/ttyACM1` on Linux, `COMx` on Windows) for serial data transfer, paired with **one** sideband control interface—either **USB HID** (`0x00`, universal across Windows/Linux/macOS via `hidapi`) or **WinUSB / WebUSB** (`0x01`, via MS OS 2.0 descriptors)—to read/write registers `0x00`–`0x1F` (PHY mode, 120R termination, 512B FIFO stats) **without installing any custom kernel driver**.
+2. **Approach 2: Standalone Custom USB Driver (`0x02`, Vendor-Specific Class + Linux DKMS `iso_duart_usb.ko`)**
+   * Replaces CDC-ACM with a dedicated vendor-specific USB interface (`bDeviceClass = 0xFF`) featuring Bulk IN/OUT data pipes, Interrupt IN status notifications, and EP0 register control.
+   * Paired with our **Linux DKMS USB TTY driver**, it registers `/dev/ttyISO0` & `/dev/ttyISO1` with native `sysfs` nodes (`phy_mode`, `term_resistor`, `slew_limit`), native `TIOCSRS485` ioctl, and full `CMSPAR` (Mark/Space parity) support.
 
 ---
 
@@ -99,7 +98,7 @@ iso-duart-rp2040/
     ├── 01_HARDWARE_SPEC_AND_PINOUT.md # 4-Layer Stamp Module BOM, UART-side isolation & edge pinout
     ├── 02_REGISTER_MAP_AND_PROTOCOL.md# SPI Mode 3 + Dummy Byte & USB Control Endpoint register map
     ├── 03_FIRMWARE_ARCHITECTURE.md    # RP2040 Dual-Core + PL022 SPI0 + TinyUSB Composite/Vendor stack
-    ├── 04_HOST_DRIVERS_LINUX_RTOS.md  # Linux DKMS (SPI + USB drivers), WinUSB/HID CLI & ThreadX guide
+    ├── 04_HOST_DRIVERS_LINUX_RTOS.md  # Linux DKMS (SPI + USB drivers), HID/WinUSB CLI & ThreadX guide
     └── 05_PICO_PROTOTYPE_GUIDE.md     # Breadboard / Raspberry Pi Pico quick-evaluation wiring
 ```
 
@@ -107,7 +106,7 @@ iso-duart-rp2040/
 
 ## 5. Project Status & Roadmap
 
-* [x] **Phase 1: Architecture & RFC Specification** *(Current Stage)* — Complete UART-side isolation topology, SPI Mode 3 + Dummy Byte protocol, Dual-Mode USB architecture (CDC+WinUSB/HID & Custom USB DKMS), register map, and AI Agent development kit published.
+* [x] **Phase 1: Architecture & RFC Specification** *(Current Stage)* — Complete UART-side isolation topology, SPI Mode 3 + Dummy Byte protocol, Dual-Mode USB architecture (`CDC + HID` / `CDC + WinUSB` & Custom USB DKMS), register map, and AI Agent development kit published.
 * [ ] **Phase 2: Community Validation & Interest Check** — Gathering feedback via GitHub Issues on target host buses (SPI vs. USB), port-to-port isolation needs, and Pi Pico prototype testing.
 * [ ] **Phase 3: Pi Pico Firmware & Linux DKMS Proof-of-Concept** *(Triggered by community/commercial interest)* — Release reference RP2040 C firmware (`TinyUSB` + `PL022`) and `iso-duart-dkms` packages.
 * [ ] **Phase 4: 4-Layer Isolated Stamp Module Hardware** *(Future Commercialization)* — EVT/DVT hardware run of the castellated stamp module.

@@ -10,5 +10,5 @@ You are assisting in prototyping or extending **ISO-DUART-RP2040**, an open RFC 
 ## Key Coding Constraints
 1. **UART-Side Isolation**: RP2040 sits in `GND_HOST` domain (direct SPI & USB to host); digital isolators sit between RP2040 and `THVD4431` transceivers.
 2. **Native PL022 `SPI0` Slave**: Use hardware `SPI0` (`GPIO 2..5`) in **SPI Mode 3 (`CPOL=1, CPHA=1`)** with a `GPIO 5` rising-edge ISR pulsing `RESETS_RESET_SPI0_BITS` in `resets_hw->reset`, plus 1 dummy byte on SPI reads.
-3. **Dual USB Personalities**: Support both `Composite (2x CDC-ACM + WinUSB/HID control)` and `Custom Vendor USB (for Linux DKMS TTY driver)`.
+3. **USB Personalities**: Support `2x CDC-ACM + HID` (`0x00`), `2x CDC-ACM + WinUSB` (`0x01`), or `Standalone Custom Vendor USB` (`0x02`, for Linux DKMS TTY driver).
 4. **License Headers**: Include `SPDX-License-Identifier: Apache-2.0` on RP2040/RTOS/CLI code and `SPDX-License-Identifier: GPL-2.0-only` on Linux kernel driver files.

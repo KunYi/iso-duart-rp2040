@@ -9,7 +9,6 @@ This document defines the architectural rules, non-negotiable hardware/software 
 ### Invariant 1: Galvanic Isolation Between RP2040 and `THVD4431` Transceivers
 * **Rule**: The galvanic isolation barrier (digital isolators + isolated DC-DC converters) **MUST** sit between the **RP2040 (`GND_HOST` domain)** and the **`THVD4431` transceivers (`GND_ISO_A` / `GND_ISO_B` domains)**.
 * **Reason**: Placing RP2040 on the primary host side allows both **Host SPI** (`GPIO 2..5`) and **Host USB 1.1 FS** (`USB_DP`/`USB_DM`) to connect directly to the host processor/IPC without requiring external USB isolators, while also enabling full port-to-port isolation between Channel A and Channel B.
-* **Channel Signal Budget**: To keep isolator channel count lean across the barrier while preserving full 8-wire RS-232 + RS-485/422 + 120R termination, use two 6-channel digital isolators per port (e.g., `2x TI ISO7762` or `ISO7760 + ISO7762` per channel: 8 outputs from RP2040 -> THVD4431 [`TXD`, `RTS`, `DTR`, `DIR`, `MODE0`, `MODE1`, `TERM`, `SLR`] and 4 inputs from THVD4431 -> RP2040 [`RXD`, `CTS`, `DSR`, `DCD/RI`], or multiplex `RI` via shift/status if strict 12-channel budget is used).
 
 ### Invariant 2: Native PL022 `SPI0` Slave + `CS_N` Rising-Edge Hardware Reset
 * **Rule**: Use RP2040's built-in ARM PL022 **`SPI0`** peripheral (`GPIO 2 = SCK`, `GPIO 3 = RX/MOSI`, `GPIO 4 = TX/MISO`, `GPIO 5 = CSn`) in Slave mode (`SPI_SSPCR1_MS_BITS`).
@@ -22,12 +21,13 @@ This document defines the architectural rules, non-negotiable hardware/software 
   * **Read Frame**: `[Byte 0: Read Cmd (R/W#=1)]` -> `[Byte 1: 0x00 Dummy]` -> `[Byte 2..N+1: Data Bytes 0..N-1]`
   * **Write Frame**: `[Byte 0: Write Cmd (R/W#=0)]` -> `[Byte 1..N: Data Bytes 0..N-1]`
 
-### Invariant 4: Dual-Personality USB Stack (`TinyUSB`)
-* **Rule**: When USB VBUS is active (or selected as active host transport), RP2040 firmware must support two selectable USB configurations via `USB_PERSONALITY` (`0x18`) / flash config:
-  1. **`USB_MODE_COMPOSITE` (Default)**: Enumerates as a USB Composite device containing:
-     * **2x standard USB CDC-ACM interfaces** (Channel A & Channel B data + standard `SET_LINE_CODING` / `SET_CONTROL_LINE_STATE`), AND
-     * **1x Vendor Control Interface (WinUSB / WebUSB compatible via MS OS 2.0 Descriptors) + 1x HID Generic Interface** allowing user-space apps on Linux, Windows, and macOS to read/write registers `0x00`–`0x1F` (PHY mode, 120R termination, Mark/Space parity, 512B FIFO stats) without custom kernel drivers.
-  2. **`USB_MODE_CUSTOM_VENDOR`**: Enumerates as a pure Vendor-Specific USB device (`bDeviceClass = 0xFF`) with dedicated Bulk IN/OUT endpoints for Channel A & B plus EP0 Vendor Control transfers mapped directly to registers `0x00`–`0x1F`, designed for the custom Linux DKMS TTY driver (`iso_duart_usb.ko`).
+### Invariant 4: Dual USB Architecture (`TinyUSB`) — Driverless Composite vs. Custom USB Driver
+* **Rule**: When USB is active, RP2040 firmware supports two distinct USB architectures selected via `USB_PERSONALITY` (`0x18`) in non-volatile flash (keeping endpoint usage compact within RP2040's 16-endpoint hardware limit):
+  1. **Zero-Driver Composite Mode (`0x00`: `2x CDC-ACM + HID` OR `0x01`: `2x CDC-ACM + WinUSB`)**:
+     * Retains standard OS-built-in **USB CDC-ACM** interfaces for Channel A & B serial streams so no kernel driver is needed for data transfer.
+     * Adds **only ONE** sideband control interface—either **USB HID** (`0x00`, default, works cross-platform via `hidapi`) or **WinUSB / WebUSB** (`0x01`, via MS OS 2.0 Descriptors, works via `libusb`/`WinUSB`)—to read/write registers `0x00`–`0x1F` (PHY mode, 120R termination, Mark/Space parity, 512B FIFO stats). Never bundle HID and WinUSB together simultaneously.
+  2. **Standalone Custom USB Driver Mode (`0x02`: `Vendor-Specific Class 0xFF`)**:
+     * Replaces CDC-ACM entirely with a dedicated Vendor-Specific USB interface (`bDeviceClass = 0xFF`) with Bulk IN/OUT endpoints for Channel A & B, an Interrupt IN status endpoint, and EP0 Vendor Control transfers mapped directly to registers `0x00`–`0x1F`, paired with the custom Linux DKMS USB TTY driver (`iso_duart_usb.ko`).
 
 ### Invariant 5: SC16IS752 Base Register Compatibility (`0x00`–`0x0F`) & Extensions (`0x10`–`0x1F`)
 * **Rule**: Keep `0x00`–`0x0F` compatible with SC16IS752; place all custom 512-byte FIFO counts, THVD4431 PHY controls, and USB personality settings in `0x10`–`0x1F`.

@@ -16,7 +16,7 @@ Host SPI / USB ──► RP2040 (U1) ────────────┼─�
 ```
 
 ### Why This Topology Excels
-1. **Direct Host USB Connectivity**: Industrial PCs and Linux gateways can plug directly into `USB_DP`/`USB_DM` on the stamp module without needing an external USB isolator IC (which are expensive and often limited to 12 Mbps with extra propagation delay).
+1. **Direct Host USB Connectivity**: Industrial PCs and Linux gateways can plug directly into `USB_DP`/`USB_DM` on the stamp module without needing an external USB isolator IC.
 2. **Direct High-Speed Host SPI**: Host MCUs connect directly to RP2040 `SPI0` without isolator propagation delay skewing 20 MHz SPI clock edges.
 3. **True 3-Way Isolation (Host <-> Port A <-> Port B)**: Using two independent isolated DC-DC converters (`PS1`, `PS2`) and two isolator banks isolates Port A and Port B from each other as well as from the Host.
 
@@ -69,13 +69,13 @@ Each port uses **12 isolated channels** (8 RP2040->Transceiver outputs + 4 Trans
 | `DTR` | RP -> ISO -> PHY | **GPIO 9** | **GPIO 17** | Pin 6 (`L6`) | Emulated DTR output |
 | `DSR` | PHY -> ISO -> RP | **GPIO 10** | **GPIO 18** | Pin 5 (`L5`) | Emulated DSR input (Edge IRQ) |
 | `DCD` | PHY -> ISO -> RP | **GPIO 11** | **GPIO 19** | Pin 7 (`L7`) | Emulated DCD input (Edge IRQ) |
-| `RI` | PHY -> ISO -> RP | **GPIO 12** | **GPIO 24** | Pin 8 (`L8`) | Emulated RI input (Edge IRQ) *(Optional: tie to spare isolator or omit if using 11-ch)* |
+| `RI` | PHY -> ISO -> RP | **GPIO 12** | **GPIO 24** | Pin 8 (`L8`) | Emulated RI input (Edge IRQ) |
 | `DIR` | RP -> ISO -> PHY | **GPIO 13** | **GPIO 25** | Pin 12 (`DIR`) | `1`=Driver Enable (RS-485 Auto-DE / RS-422), `0`=RX Enable |
 | `MODE0` | RP -> ISO -> PHY | **GPIO 14** | **GPIO 26** | Pin 14 (`MODE0`) | PHY mode select bit 0 (`MODE2` Pin 13 tied to `GND_ISO`) |
 | `MODE1` | RP -> ISO -> PHY | **GPIO 15** | **GPIO 27** | Pin 15 (`MODE1`) | PHY mode select bit 1 |
 | `TERM` | RP -> ISO -> PHY | **GPIO 16** | **GPIO 28** | Pin 17 (`TERM`) | `1`=Enable internal 120R termination |
 
-* **GPIO 29**: Shared `SLR` (Pin 11) slew-rate limit control (routed across isolation or strapped on isolated side).
+* **GPIO 29**: Shared `SLR` (Pin 11) slew-rate limit control.
 
 ---
 
@@ -88,4 +88,4 @@ Each port uses **12 isolated channels** (8 RP2040->Transceiver outputs + 4 Trans
   * `P_4` (`R4`): RS-232 `CTS` / RS-422 `RX- (B)`
   * `P_5`..`P_8` (`R5`..`R8`): RS-232 `DSR`, `DTR`, `DCD`, `RI`
   * `P_9`: `GND_ISO_A` (for Port A) / `GND_ISO_B` (for Port B)
-* **Auxiliary Edge (`GND_HOST`, 4 Pins)**: `USB_BOOT`, `SWDIO`, `SWCLK`, `GND_HOST` (for production flashing directly from the carrier board or test jig).
+* **Auxiliary Edge (`GND_HOST`, 4 Pins)**: `USB_BOOT`, `SWDIO`, `SWCLK`, `GND_HOST`.

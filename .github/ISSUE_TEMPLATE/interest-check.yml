@@ -18,21 +18,32 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: host_bus
+    attributes:
+      label: "Which Host Interface(s) do you plan to use?"
+      options:
+        - "SPI (MCU + RTOS or Embedded Linux SoC)"
+        - "USB - Zero-Driver Composite (2x CDC-ACM + HID or 2x CDC-ACM + WinUSB)"
+        - "USB - Standalone Custom Linux DKMS TTY Driver"
+        - "Both SPI and USB"
+    validations:
+      required: true
+  - type: dropdown
     id: host_os
     attributes:
       label: "What is your primary Host OS / MCU environment?"
       options:
         - "Embedded Linux (Yocto / Buildroot / Debian / Raspberry Pi OS)"
+        - "Industrial PC Linux / Windows (x86_64 / ARM64)"
         - "MCU + Eclipse ThreadX"
         - "MCU + FreeRTOS / Zephyr / Bare-metal"
-        - "Direct Isolated USB-to-Dual-UART"
     validations:
       required: true
   - type: textarea
     id: use_case
     attributes:
       label: "Tell us about your application & required specs"
-      description: "E.g., Modbus RTU, IEC-104, DNP3, BACnet, baud rates, isolation voltage (2.5kV vs 5kV), or estimated annual volume."
-      placeholder: "We are building an industrial gateway using an i.MX8 / STM32H7 and need 2 isolated RS-485/232 ports..."
+      description: "E.g., Modbus RTU, IEC-104, DNP3, BACnet, baud rates, port-to-port isolation needs, or estimated annual volume."
+      placeholder: "We are building an industrial gateway using an x86 IPC / STM32H7 and need 2 isolated RS-485/232 ports..."
     validations:
       required: true

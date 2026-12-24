@@ -15,26 +15,25 @@
 
 ---
 
-## 2. Host Transport B: Dual-Mode USB 1.1 FS Protocol
+## 2. Host Transport B: USB 1.1 FS Protocol (Two Architectural Options)
 
-Because standard USB CDC-ACM only defines basic `SET_LINE_CODING` (baud, stop bits, parity, data bits) and `SET_CONTROL_LINE_STATE` (DTR, RTS), it cannot natively set `THVD4431` PHY modes (`RS-232`/`485`/`422`), `120R` termination, or query 512B FIFO metrics without risking baud-rate-magic hacks. **ISO-DUART-RP2040** solves this cleanly with two selectable USB personalities:
+Standard USB CDC-ACM only defines basic `SET_LINE_CODING` (baud, stop bits, parity, data bits) and `SET_CONTROL_LINE_STATE` (DTR, RTS) and cannot natively set `THVD4431` PHY modes (`RS-232`/`485`/`422`) or `120R` termination. **ISO-DUART-RP2040** supports two selectable USB architectures via `USB_PERSONALITY` (`0x18`):
 
-### Personality 1: Zero-Driver Composite USB (`2x CDC-ACM + WinUSB + HID Control`)
-* **Interface 0 & 1**: Standard USB CDC-ACM Port A (`/dev/ttyACM0` / `COMx`).
-* **Interface 2 & 3**: Standard USB CDC-ACM Port B (`/dev/ttyACM1` / `COMy`).
-* **Interface 4 (Vendor Control via WinUSB / WebUSB — MS OS 2.0 Descriptors)**:
-  * Allows driverless user-space tools (`libusb` on Linux/macOS, `WinUSB` on Windows, or browser WebUSB) to read/write any register (`0x00`–`0x1F`) via EP0/EP4 Vendor Control Transfers:
-    * `bmRequestType = 0xC0` (Device-to-Host Vendor Read), `bRequest = 0x01`, `wValue = (ch << 8) | reg_addr`, `wIndex = 0`, `wLength = 1..32`
-    * `bmRequestType = 0x40` (Host-to-Device Vendor Write), `bRequest = 0x02`, `wValue = (ch << 8) | reg_addr`, `wIndex = 0`, `wLength = 1..32`
-* **Interface 5 (Generic USB HID Fallback)**:
-  * 64-byte HID Input/Output Feature Reports mirroring the exact same register read/write command structure for locked-down corporate environments where `WinUSB`/`libusb` permissions are restricted.
+### Option 1: Zero-Driver Composite USB (`2x CDC-ACM + HID` OR `2x CDC-ACM + WinUSB`)
+Keeps standard OS-built-in **USB CDC-ACM** interfaces for serial data (`Interface 0/1` = Port A `/dev/ttyACM0` or `COMx`; `Interface 2/3` = Port B `/dev/ttyACM1` or `COMy`), plus **one** sideband control interface (`Interface 4`) so **no custom kernel driver is required**:
+* **`USB_PERSONALITY = 0x00` (`2x CDC-ACM + USB HID`)** *(Default)*:
+  * Adds a 64-byte **USB HID Generic** interface (`Interface 4`). User-space CLI/libraries (`hidapi` on Windows/Linux/macOS) send 64-byte HID Output/Feature Reports (`[Cmd(R/W), Ch, RegAddr, Len, Data...]`) to read/write registers `0x00`–`0x1F` with zero driver prompts on any OS.
+* **`USB_PERSONALITY = 0x01` (`2x CDC-ACM + WinUSB / WebUSB`)**:
+  * Replaces HID on `Interface 4` with a **Vendor Control Interface** annotated with **MS OS 2.0 Descriptors** (auto-binding `WinUSB.sys` on Windows 8/10/11 and accessible via `libusb` / browser `WebUSB` on Linux/macOS):
+    * Vendor Read: `bmRequestType = 0xC0`, `bRequest = 0x01`, `wValue = (ch << 8) | reg_addr`, `wLength = 1..32`
+    * Vendor Write: `bmRequestType = 0x40`, `bRequest = 0x02`, `wValue = (ch << 8) | reg_addr`, `wLength = 1..32`
 
-### Personality 2: Full Custom Vendor USB Class + Linux DKMS Driver (`iso_duart_usb.ko`)
-* Enumerates with `bDeviceClass = 0xFF` (Vendor Specific):
-  * **EP0 Control**: Direct register read/write (`0x00`–`0x1F`) + atomic port configuration (`SET_PORT_CONFIG` struct setting baud, framing, Mark/Space parity, PHY mode, and 120R termination in one USB transaction).
-  * **EP1 OUT / EP1 IN (Bulk, 64B packets)**: Channel A high-throughput TX/RX stream (up to 512B buffered).
-  * **EP2 OUT / EP2 IN (Bulk, 64B packets)**: Channel B high-throughput TX/RX stream.
-  * **EP3 IN (Interrupt, 8B packet)**: Asynchronous `LSR` / `MSR` / FIFO watermark status notification (replaces hardware `H_IRQ_N` over USB).
+### Option 2: Standalone Custom USB Driver (`USB_PERSONALITY = 0x02`, Vendor-Specific Class `0xFF`)
+Replaces CDC-ACM completely with a dedicated Vendor-Specific USB device paired with a full **Linux DKMS USB TTY Driver (`iso_duart_usb.ko`)**:
+* **EP0 Control**: Direct register read/write (`0x00`–`0x1F`) + atomic port configuration (`SET_PORT_CONFIG` struct setting baud, framing, Mark/Space parity, PHY mode, and 120R termination in one USB transaction).
+* **EP1 OUT / EP1 IN (Bulk, 64B packets)**: Channel A high-throughput TX/RX stream (up to 512B buffered).
+* **EP2 OUT / EP2 IN (Bulk, 64B packets)**: Channel B high-throughput TX/RX stream.
+* **EP3 IN (Interrupt, 8B packet)**: Asynchronous `LSR` / `MSR` / FIFO watermark status notification (replaces hardware `H_IRQ_N` over USB).
 
 ---
 
@@ -54,6 +53,6 @@ Because standard USB CDC-ACM only defines basic `SET_LINE_CODING` (baud, stop bi
 | **`0x15`** | `EXT_CFG` | R / W | `0x00` | **`[0]` `UNCLAMP_FIFO`**: `0`=Clamp legacy `TXLVL`/`RXLVL` to 64; `1`=Clamp to 255.<br>**`[1]` `AUTO_HOST_ARB`**: `1`=Automatically arbitrate UART ownership between SPI and USB (default `1`). |
 | **`0x16`** | `EXT_STATUS` | R | `0x00` | **`[0]` `STOP15_WARN`**: `1` if unsupported 1.5 stop bits requested.<br>**`[1]` `USB_ACTIVE`**: `1` if USB host is enumerated and active.<br>**`[7:4]` `HW_REV`**: Hardware revision nibble (`0x3`). |
 | **`0x17`** | `DE_HOLD_US` | R / W | `0x02` | Post-TX RS-485 `DIR` hold time in microseconds (`0`..`255 us`). |
-| **`0x18`** | `USB_PERSONALITY` | R / W (NV) | `0x00` | **`0x00`**: Composite (`2x CDC-ACM + WinUSB + HID Control`)<br>**`0x01`**: Full Custom Vendor USB (`Bulk + EP0/EP3 for Linux DKMS USB TTY Driver`)<br>*(Stored in last sector of QSPI Flash; takes effect after USB re-enumeration/reset).* |
+| **`0x18`** | `USB_PERSONALITY` | R / W (NV) | `0x00` | **`0x00`**: Zero-Driver Composite (`2x CDC-ACM + USB HID`)<br>**`0x01`**: Zero-Driver Composite (`2x CDC-ACM + WinUSB / WebUSB`)<br>**`0x02`**: Standalone Custom Vendor USB (`Bulk + EP0/EP3 for Linux DKMS USB TTY Driver`)<br>*(Stored in last sector of QSPI Flash; takes effect after USB re-enumeration/reset).* |
 | **`0x1E`** | `DEVICE_ID` | R | `0x52` | Magic ID byte (`0x52` = `'R'`). |
-| **`0x1F`** | `FW_VERSION` | R | `0x30` | Firmware version (`0x30` = v3.0). |
+| **`0x1F`** | `FW_VERSION` | R | `0x31` | Firmware version (`0x31` = v3.1). |

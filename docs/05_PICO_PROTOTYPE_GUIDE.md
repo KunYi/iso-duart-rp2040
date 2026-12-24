@@ -1,9 +1,9 @@
 # 05. Raspberry Pi Pico Quick-Prototyping Guide (Zero Custom Hardware)
 
-You can evaluate and develop the entire **ISO-DUART-RP2040** firmware (both **Host SPI** and **Dual-Mode Host USB**) and Linux/RTOS host drivers today using a standard **$4 Raspberry Pi Pico** and off-the-shelf transceiver breakouts.
+You can evaluate and develop the entire **ISO-DUART-RP2040** firmware (both **Host SPI** and **Host USB**) and Linux/RTOS host drivers today using a standard **$4 Raspberry Pi Pico** and off-the-shelf transceiver breakouts.
 
 ## 1. Host Bus Wiring Options
-* **USB Host Testing**: Simply plug a Micro-USB cable from your Linux PC, Windows PC, or Raspberry Pi into the Pi Pico's onboard USB port. Both USB personalities (`Composite CDC+WinUSB/HID` and `Custom Vendor USB`) work out of the box!
+* **USB Host Testing**: Simply plug a Micro-USB cable from your Linux PC, Windows PC, or Raspberry Pi into the Pi Pico's onboard USB port. All USB modes (`2x CDC+HID`, `2x CDC+WinUSB`, and `Standalone Custom USB`) work out of the box!
 * **SPI Host Testing** (Wire to Linux SBC or MCU dev board):
   * `GPIO 2` (Pin 4) -> `HOST_SCK` (SPI Mode 3)
   * `GPIO 3` (Pin 5) -> `HOST_MOSI`

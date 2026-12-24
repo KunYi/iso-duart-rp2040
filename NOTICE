@@ -9,8 +9,8 @@ This project originated the architecture combining:
   requiring external USB isolators,
 - Dual-host bus architecture supporting both Native PL022 SPI0 Slave (Mode 3
   with CS_N rising-edge hardware RESETS sync and 1-byte read turnaround) and
-  Direct USB 1.1 FS (with both Zero-Driver Composite CDC-ACM + WinUSB/HID
-  control and Full Custom USB TTY DKMS driver modes),
+  Direct USB 1.1 FS (with both Zero-Driver Composite CDC-ACM + HID or
+  CDC-ACM + WinUSB sideband control and Full Custom USB TTY DKMS driver modes),
 - Software-configurable multiprotocol serial PHYs (RS-232 / RS-485 Auto-DE /
   RS-422 + switchable 120-ohm termination) across both Embedded Linux (DKMS)
   and MCU + RTOS environments, and

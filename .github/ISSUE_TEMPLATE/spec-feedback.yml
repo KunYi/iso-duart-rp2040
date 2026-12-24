@@ -1,5 +1,5 @@
 name: "💡 Architecture & Spec Feedback (RFC)"
-description: "Suggest improvements to the register map, pinout, isolation topology, or driver design."
+description: "Suggest improvements to the UART-side isolation, register map, USB architecture, or driver design."
 title: "[RFC Feedback] "
 labels: ["rfc-feedback", "enhancement"]
 body:
@@ -8,10 +8,11 @@ body:
     attributes:
       label: "Which part of the RFC does this relate to?"
       options:
-        - "Hardware Pinout / Stamp Footprint / Isolation"
+        - "UART-Side Isolation & Hardware Pinout"
         - "SPI Protocol & Register Map (0x00..0x1F)"
-        - "RP2040 Firmware / PL022 SPI0 / PIO"
-        - "Linux DKMS Driver / RTOS Library"
+        - "USB Architecture (CDC+HID / CDC+WinUSB vs Custom USB Driver)"
+        - "RP2040 Firmware / PL022 SPI0 / TinyUSB"
+        - "Linux DKMS Drivers / RTOS Library"
         - "Raspberry Pi Pico Prototyping Guide"
     validations:
       required: true
