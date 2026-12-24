@@ -1,0 +1,24 @@
+name: "💡 Architecture & Spec Feedback (RFC)"
+description: "Suggest improvements to the register map, pinout, isolation topology, or driver design."
+title: "[RFC Feedback] "
+labels: ["rfc-feedback", "enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Which part of the RFC does this relate to?"
+      options:
+        - "Hardware Pinout / Stamp Footprint / Isolation"
+        - "SPI Protocol & Register Map (0x00..0x1F)"
+        - "RP2040 Firmware / PL022 SPI0 / PIO"
+        - "Linux DKMS Driver / RTOS Library"
+        - "Raspberry Pi Pico Prototyping Guide"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "Your suggestion or technical question"
+      placeholder: "Describe your proposed change or edge case..."
+    validations:
+      required: true

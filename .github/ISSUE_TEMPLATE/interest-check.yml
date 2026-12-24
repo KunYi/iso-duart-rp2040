@@ -1,0 +1,38 @@
+name: "🚀 Early Adopter / Commercial Interest Check"
+description: "Let us know if you'd like to use or evaluate the ISO-DUART-RP2040 module or Pi Pico firmware!"
+title: "[Interest] "
+labels: ["interest-check", "rfc-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking out the **ISO-DUART-RP2040 RFC Proposal**! Your feedback helps us decide when to build the reference firmware and fabricate the 4-layer isolated stamp module.
+  - type: dropdown
+    id: form_factor
+    attributes:
+      label: "Which form factor are you most interested in?"
+      options:
+        - "4-Layer Isolated Castellated Stamp Module (Production SMD)"
+        - "Raspberry Pi Pico Firmware + Linux DKMS Driver (DIY / Eval)"
+        - "Both (Prototype on Pico first, migrate to Stamp Module)"
+    validations:
+      required: true
+  - type: dropdown
+    id: host_os
+    attributes:
+      label: "What is your primary Host OS / MCU environment?"
+      options:
+        - "Embedded Linux (Yocto / Buildroot / Debian / Raspberry Pi OS)"
+        - "MCU + Eclipse ThreadX"
+        - "MCU + FreeRTOS / Zephyr / Bare-metal"
+        - "Direct Isolated USB-to-Dual-UART"
+    validations:
+      required: true
+  - type: textarea
+    id: use_case
+    attributes:
+      label: "Tell us about your application & required specs"
+      description: "E.g., Modbus RTU, IEC-104, DNP3, BACnet, baud rates, isolation voltage (2.5kV vs 5kV), or estimated annual volume."
+      placeholder: "We are building an industrial gateway using an i.MX8 / STM32H7 and need 2 isolated RS-485/232 ports..."
+    validations:
+      required: true

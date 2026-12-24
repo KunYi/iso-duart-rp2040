@@ -1,0 +1,15 @@
+# Build & IDE artifacts
+build/
+.vscode/
+.idea/
+*.uf2
+*.elf
+*.bin
+*.hex
+*.o
+*.ko
+*.mod*
+.tmp_versions/
+Module.symvers
+modules.order
+.DS_Store

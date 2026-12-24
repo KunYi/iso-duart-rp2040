@@ -1,0 +1,17 @@
+ISO-DUART-RP2040 Architecture & RFC Proposal
+Copyright (c) 2026 KUN-YI CHEN <knuyi.chen@gmail.com>
+
+Original Concept & Specification Origin:
+This project originated the architecture combining:
+- RP2040 native PL022 SPI0 Slave (Mode 3) with CS_N rising-edge hardware RESETS
+  synchronization and 1-byte read turnaround,
+- Software-configurable multiprotocol serial PHYs (RS-232 / RS-485 Auto-DE /
+  RS-422 + switchable 120-ohm termination) across both Embedded Linux (DKMS)
+  and MCU + RTOS environments, and
+- Dual-mode prototyping (off-the-shelf Raspberry Pi Pico breadboard/carrier
+  evaluation) scaling to a 4-layer galvanically isolated castellated stamp
+  module.
+
+If you adopt, fork, or commercialize hardware/software derived from this
+proposal, please retain this attribution notice in your documentation or
+product acknowledgments.
