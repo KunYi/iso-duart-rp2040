@@ -16,12 +16,12 @@ permissive and attribution-preserving licenses:
    author/origin.
    See: LICENSES/CC-BY-4.0.txt
 
-2. Firmware Reference Code, Host RTOS Libraries & Example Scripts:
+2. Firmware Reference Code, Host RTOS Libraries & User-Space Tools:
    Licensed under the Apache License, Version 2.0 (Apache-2.0).
    Requires preservation of copyright and attribution notices (NOTICE).
    See: LICENSES/Apache-2.0.txt
 
-3. Linux Kernel Driver / DKMS Modifications (based on sc16is7xx):
+3. Linux Kernel Driver / DKMS Modifications (SPI sc16is7xx fork & Custom USB TTY Driver):
    Licensed under the GNU General Public License v2.0 (GPL-2.0-only) to
    maintain strict compatibility with the Linux kernel.
    See: LICENSES/GPL-2.0.txt

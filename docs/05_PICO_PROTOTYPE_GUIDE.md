@@ -1,25 +1,20 @@
 # 05. Raspberry Pi Pico Quick-Prototyping Guide (Zero Custom Hardware)
 
-You can evaluate and develop the entire **ISO-DUART-RP2040** firmware and Linux/RTOS host drivers today using a standard **$4 Raspberry Pi Pico** and off-the-shelf transceiver breakouts.
+You can evaluate and develop the entire **ISO-DUART-RP2040** firmware (both **Host SPI** and **Dual-Mode Host USB**) and Linux/RTOS host drivers today using a standard **$4 Raspberry Pi Pico** and off-the-shelf transceiver breakouts.
 
-## 1. Host SPI Wiring (Host SBC/MCU <-> Raspberry Pi Pico)
-*If both Host and Pi Pico run at 3.3V logic on the same bench, you can wire directly (or insert an `ISO7762` breakout board for full isolation testing):*
+## 1. Host Bus Wiring Options
+* **USB Host Testing**: Simply plug a Micro-USB cable from your Linux PC, Windows PC, or Raspberry Pi into the Pi Pico's onboard USB port. Both USB personalities (`Composite CDC+WinUSB/HID` and `Custom Vendor USB`) work out of the box!
+* **SPI Host Testing** (Wire to Linux SBC or MCU dev board):
+  * `GPIO 2` (Pin 4) -> `HOST_SCK` (SPI Mode 3)
+  * `GPIO 3` (Pin 5) -> `HOST_MOSI`
+  * `GPIO 4` (Pin 6) -> `HOST_MISO`
+  * `GPIO 5` (Pin 7) -> `HOST_CS_N` (Rising-Edge Reset IRQ)
+  * `GPIO 6` (Pin 9) -> `HOST_IRQ_N`
+  * `RUN` (Pin 30) -> `HOST_RST_N` (Optional)
+  * `GND` (Pin 3 / 8 / 38) -> `HOST_GND`
 
-| Host Pin | Raspberry Pi Pico Pin | RP2040 GPIO | Function |
-| :--- | :--- | :--- | :--- |
-| `HOST_SCK` | **Pin 4** | `GPIO 2` | `SPI0_SCK` (Mode 3) |
-| `HOST_MOSI` | **Pin 5** | `GPIO 3` | `SPI0_RX` (MOSI) |
-| `HOST_MISO` | **Pin 6** | `GPIO 4` | `SPI0_TX` (MISO) |
-| `HOST_CS_N` | **Pin 7** | `GPIO 5` | `SPI0_CSn` + Rising-Edge Reset IRQ |
-| `HOST_IRQ_N` | **Pin 9** | `GPIO 6` | Active-Low Interrupt to Host |
-| `HOST_RST_N` | **Pin 30** | `RUN` | Optional Hardware Reset |
-| `HOST_GND` | **Pin 3 / 8 / 38** | `GND` | Common Ground (non-isolated bench test) |
-
-## 2. Serial Port Wiring on Raspberry Pi Pico
+## 2. Serial Port & Isolator Wiring on Raspberry Pi Pico
 * **UART A (`UART0`)**: `GPIO 0` (Pin 1 = TX), `GPIO 1` (Pin 2 = RX), `GPIO 7` (Pin 10 = RTS), `GPIO 8` (Pin 11 = CTS), `GPIO 13` (Pin 17 = RS-485 Auto-DE).
 * **UART B (`UART1`)**: `GPIO 20` (Pin 26 = TX), `GPIO 21` (Pin 27 = RX), `GPIO 22` (Pin 29 = RTS).
   * **Important Pico Board Override**: On a standard Raspberry Pi Pico board, `GPIO 23` (SMPS power-save), `GPIO 24` (VBUS sense), and `GPIO 25` (onboard LED) are used internally. When building with `-DPICO_PROTOTYPE_MODE=1`, remap Port B `CTS_B` to **`GPIO 26`** and `DIR_B` to **`GPIO 27`**.
-
-## 3. Bench Validation Checklist
-1. **Loopback Test**: Short `GPIO 0` <-> `GPIO 1` (UART A) and `GPIO 20` <-> `GPIO 21` (UART B) on the Pico.
-2. **Linux DKMS Verification**: Connect Pico `SPI0` to a Raspberry Pi 4/5 or Linux SBC, load `iso_duart.ko`, and run `stty -F /dev/ttySC0 921600 parenb parodd cmspar` (Mark parity) to verify zero dropped bytes across 512-byte bursts.
+* **Testing Galvanic Isolation on Bench**: Insert an `ISO7762` + `B0303S-1WR3` breakout board between the Pico's UART/Control GPIOs (`GPIO 0, 1, 7..16`) and your `THVD4431` / `MAX485` transceiver breakout—matching the exact production isolation topology!

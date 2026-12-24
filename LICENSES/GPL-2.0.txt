@@ -4,8 +4,8 @@ Version 2, June 1991
 Copyright (C) 1989, 1991 Free Software Foundation, Inc.
 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
-Linux kernel driver components (DKMS / sc16is7xx derivatives) in this repository
-are distributed under the terms of the GNU General Public License version 2
-(GPL-2.0-only), in accordance with Linux kernel licensing requirements.
+Linux kernel driver components (DKMS SPI and custom USB TTY drivers) in this
+repository are distributed under the terms of the GNU General Public License
+version 2 (GPL-2.0-only), in accordance with Linux kernel licensing requirements.
 
 Full legal text: https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html

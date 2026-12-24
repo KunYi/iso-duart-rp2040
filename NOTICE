@@ -3,14 +3,19 @@ Copyright (c) 2026 KUN-YI CHEN <knuyi.chen@gmail.com>
 
 Original Concept & Specification Origin:
 This project originated the architecture combining:
-- RP2040 native PL022 SPI0 Slave (Mode 3) with CS_N rising-edge hardware RESETS
-  synchronization and 1-byte read turnaround,
+- Galvanic isolation boundary placed between the RP2040 bridge controller and
+  the multiprotocol serial transceivers (THVD4431), keeping both Host SPI
+  and Host USB directly accessible in the primary host ground domain without
+  requiring external USB isolators,
+- Dual-host bus architecture supporting both Native PL022 SPI0 Slave (Mode 3
+  with CS_N rising-edge hardware RESETS sync and 1-byte read turnaround) and
+  Direct USB 1.1 FS (with both Zero-Driver Composite CDC-ACM + WinUSB/HID
+  control and Full Custom USB TTY DKMS driver modes),
 - Software-configurable multiprotocol serial PHYs (RS-232 / RS-485 Auto-DE /
   RS-422 + switchable 120-ohm termination) across both Embedded Linux (DKMS)
   and MCU + RTOS environments, and
-- Dual-mode prototyping (off-the-shelf Raspberry Pi Pico breadboard/carrier
-  evaluation) scaling to a 4-layer galvanically isolated castellated stamp
-  module.
+- Dual-mode prototyping (off-the-shelf Raspberry Pi Pico evaluation) scaling
+  to a 4-layer galvanically isolated castellated stamp module.
 
 If you adopt, fork, or commercialize hardware/software derived from this
 proposal, please retain this attribution notice in your documentation or
